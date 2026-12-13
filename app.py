@@ -3,34 +3,33 @@ from transformers import pipeline
 
 st.set_page_config(page_title="Fake News Detector", page_icon="📰")
 st.title("📰 Fake News Detector - Current Affairs")
-st.write("**Model:** Pre-trained BERT (Fine-tuned for Fake News) | **Frontend:** Streamlit")
+st.write("**Model:** BERT Fine-tuned for Fake News Detection | **Frontend:** Streamlit")
 
 @st.cache_resource
 def load_model():
-    # This model was trained on large diverse fake-news data, works on any news
-    return pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
+    # Real model trained on Fake News dataset
+    return pipeline("text-classification", model="mrm8488/bert-tiny-finetuned-fake-news-detection")
+
 classifier = load_model()
 
-text = st.text_area("Paste Any Current News", height=200, placeholder="Paste full news article here... e.g. ISRO launches...")
+text = st.text_area("Paste Any Current News", height=200, placeholder="Paste full news article here...")
+
 if st.button("🔍 Check News", type="primary"):
     if text.strip() == "":
         st.warning("Paste news first")
     else:
         with st.spinner("Checking..."):
-            result = classifier(text[:1000], candidate_labels=["fake news", "real news"])
-            # result = {'labels': [...], 'scores': [...]}
-            labels = result['labels']
-            scores = result['scores']
-            # Top label is the prediction
-            top_label = labels[0]
-            top_score = scores[0]
+            result = classifier(text[:512])[0]
+            # This model: LABEL_0 = Reliable (Real), LABEL_1 = Fake
+            label = result['label']
+            score = result['score']
 
-            if top_label == "real news":
-                st.success(f"✅ REAL NEWS - {top_score*100:.1f}%")
-                st.progress(top_score)
+            if label == "LABEL_1":
+                st.error(f"❌ FAKE NEWS - {score*100:.1f}%")
+                st.progress(score)
             else:
-                st.error(f"❌ FAKE NEWS - {top_score*100:.1f}%")
-                st.progress(top_score)
-            st.caption(f"Real: {scores[labels.index('real news')]*100:.1f}% | Fake: {scores[labels.index('fake news')]*100:.1f}%")
+                st.success(f"✅ REAL NEWS - {score*100:.1f}%")
+                st.progress(score)
+            st.caption(f"Model confidence: {score*100:.1f}% | Label: {label}")
 
-st.info("Try: Paste any news from today - Indian news, ISRO, Cricket, Politics - it will work.")
+st.info("Note: This model predicts based on learned patterns from training data, not live fact-checking. Please verify with trusted sources.")
