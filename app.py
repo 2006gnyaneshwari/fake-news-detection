@@ -41,7 +41,8 @@ if st.session_state.page == "home":
                 fake_prob = 0
                 for r in result:
                     label = str(r['label']).lower()
-                    if 'real' in label or 'true' in label or label in ['label_1', '1']:
+                    # Labels are inverted in this model
+                    if 'fake' in label or label in ['label_0', '0']:
                         real_prob = r['score']
                     else:
                         fake_prob = r['score']
