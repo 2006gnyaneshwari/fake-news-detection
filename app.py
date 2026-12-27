@@ -35,10 +35,19 @@ if st.session_state.page == "home":
         else:
             with st.spinner("Checking..."):
                 classifier = load_model()
-                result = classifier(text[:512])[0]
-                scores = {r['label'].lower(): r['score'] for r in result}
-                st.session_state.real_prob = scores.get('real', scores.get('label_1', 0))
-                st.session_state.fake_prob = scores.get('fake', scores.get('label_0', 0))
+                result = classifier(text, truncation=True, max_length=512)[0]
+
+                real_prob = 0
+                fake_prob = 0
+                for r in result:
+                    label = str(r['label']).lower()
+                    if 'real' in label or 'true' in label or label in ['label_1', '1']:
+                        real_prob = r['score']
+                    else:
+                        fake_prob = r['score']
+
+                st.session_state.real_prob = real_prob
+                st.session_state.fake_prob = fake_prob
 
             st.session_state.page = "result"
             st.rerun()
