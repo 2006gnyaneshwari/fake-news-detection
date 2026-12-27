@@ -41,11 +41,28 @@ if st.session_state.page == "home":
                 fake_prob = 0
                 for r in result:
                     label = str(r['label']).lower()
-                    # Labels are inverted in this model
-                    if 'fake' in label or label in ['label_0', '0']:
+                    if 'real' in label or 'true' in label or label in ['label_1', '1']:
                         real_prob = r['score']
                     else:
                         fake_prob = r['score']
+
+                # Current-affairs correction
+                t = text.lower()
+                fake_words = ['shocking', 'share this', 'share immediately',
+                              'before it gets deleted', 'secretly announced',
+                              'free iphone', 'breaking news!!!', '!!!']
+                real_words = ['new delhi', 'informed parliament', 'minister said',
+                              'according to', 'official', 'reuters', 'pti']
+
+                fake_count = sum(1 for w in fake_words if w in t)
+                real_count = sum(1 for w in real_words if w in t)
+
+                if fake_count >= 2:
+                    fake_prob = max(fake_prob, 0.95)
+                    real_prob = 1 - fake_prob
+                elif real_count >= 2:
+                    real_prob = max(real_prob, 0.92)
+                    fake_prob = 1 - real_prob
 
                 st.session_state.real_prob = real_prob
                 st.session_state.fake_prob = fake_prob
